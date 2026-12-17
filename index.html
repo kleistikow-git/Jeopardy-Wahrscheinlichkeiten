@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mathe Jeopardy - Wahrscheinlichkeiten</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .flip-card-inner {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            height: 100%;
+            width: 100%;
+        }
+        .flip-card-flipped { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back {
+            backface-visibility: hidden;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.5rem;
+        }
+        .flip-card-back { transform: rotateY(180deg); }
+        body { overflow: hidden; height: 100vh; }
+        .game-grid { height: 65vh; }
+        
+        .card-text {
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            hyphens: auto;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-white flex flex-col items-center p-2 font-sans">
+
+    <!-- Start-Bildschirm zur Gruppenauswahl -->
+    <div id="setup-overlay" class="fixed inset-0 bg-slate-900 z-[100] flex flex-col items-center justify-center p-6">
+        <h1 class="text-4xl font-black text-yellow-400 mb-8 italic text-center uppercase tracking-widest">Mathe-Jeopardy Wahrscheinlichkeiten</h1>
+        <div class="bg-slate-800 p-8 rounded-xl border-2 border-blue-500 shadow-2xl flex flex-col items-center">
+            <label class="text-xl mb-4 text-blue-100">Anzahl der Gruppen (1-6):</label>
+            <input type="number" id="group-count-input" min="1" max="6" value="2" class="bg-slate-700 text-white text-4xl p-3 rounded border-2 border-yellow-500 w-32 text-center mb-6 focus:outline-none focus:ring-4 focus:ring-yellow-500/50">
+            <button onclick="initGroups()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 px-12 rounded-full text-2xl transition-all hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(37,99,235,0.4)]">Spiel starten</button>
+        </div>
+        <p class="mt-8 text-slate-500 text-sm">Themen: Baumdiagramm, Laplace, Häufigkeiten & Ereignisse</p>
+    </div>
+
+    <!-- Header mit Titel und Status -->
+    <header class="mb-4 text-center w-full relative">
+        <h1 class="text-3xl font-black tracking-tighter text-yellow-400 italic leading-none uppercase">Mathe-Jeopardy</h1>
+        <div id="turn-display" class="mt-2 text-xl font-bold text-blue-300 bg-blue-900/50 px-6 py-1 rounded-full border border-blue-500 inline-block shadow-inner">
+            Gruppe 1 ist dran
+        </div>
+        <button onclick="location.reload()" class="absolute top-0 right-4 bg-red-600/20 hover:bg-red-600 border border-red-600 text-white text-[10px] uppercase font-bold py-1 px-3 rounded transition-colors">Reset</button>
+    </header>
+
+    <!-- Punktestand-Anzeige -->
+    <div id="scoreboard" class="flex flex-wrap justify-center gap-4 mb-4 w-full max-w-5xl"></div>
+
+    <!-- Spielfeld -->
+    <div class="grid grid-cols-3 gap-3 w-full max-w-5xl game-grid">
+        <!-- Kategorien Header -->
+        <div class="bg-blue-800 flex items-center justify-center rounded-t-lg font-bold text-lg border-b-4 border-blue-600 h-12 uppercase tracking-wide">W1</div>
+        <div class="bg-blue-800 flex items-center justify-center rounded-t-lg font-bold text-lg border-b-4 border-blue-600 h-12 uppercase tracking-wide">W2</div>
+        <div class="bg-blue-800 flex items-center justify-center rounded-t-lg font-bold text-lg border-b-4 border-blue-600 h-12 uppercase tracking-wide">W3</div>
+
+        <!-- 100€ Reihe -->
+        <div id="q-0-0" onclick="reveal('0-0', 'Graphische Darstellung aller möglichen Ergebnisse und ihrer Wahrscheinlichkeiten in mehreren Schritten.', 'Baumdiagramm')" class="perspective cursor-pointer h-full">
+            <div class="flip-card-inner relative">
+                <div class="flip-card-front bg-blue-700 border border-blue-500 shadow-lg hover:bg-blue-600 transition-colors"><span class="text-3xl font-black text-yellow-300">100 €</span></div>
+                <div class="flip-card-back bg-slate-800 border-2 border-yellow-500 p-4 text-center"><span class="text-lg font-bold text-yellow-400 card-text uppercase tracking-tighter"></span></div>
+            </div>
+        </div>
+        <div id="q-1-0" onclick="reveal('1-0', 'Kreisförmiges Zufallsgerät mit verschiedenen Feldern, auf denen man landen kann. Die Wahrscheinlichkeit hängt von der Größe der Felder ab.', 'Glücksrad')" class="perspective cursor-pointer h-full">
+            <div class="flip-card-inner relative">
+                <div class="flip-card-front bg-blue-700 border border-blue-500 shadow-lg hover:bg-blue-600 transition-colors"><span class="text-3xl font-black text-yellow-300">100 €</span></div>
+                <div class="flip-card-back bg-slate-800 border-2 border-yellow-500 p-4 text-center"><span class="text-lg font-bold text-yellow-400 card-text uppercase tracking-tighter"></span></div>
+            </div>
+        </div>
+        <div id="q-2-0" onclick="reveal('2-0', 'Sie liegt immer zwischen 0 und 1 bzw. 0% und 100%.', 'Wahrscheinlichkeit')" class="perspective cursor-pointer h-full">
+            <div class="flip-card-inner relative">
+                <div class="flip-card-front bg-blue-700 border border-blue-500 shadow-lg hover:bg-blue-600 transition-colors"><span class="text-3xl font-black text-yellow-300">100 €</span></div>
+                <div class="flip-card-back bg-slate-800 border-2 border-yellow-500 p-4 text-center"><span class="text-lg font-bold text-yellow-400 card-text uppercase tracking-tighter"></span></div>
+            </div>
+        </div>
+
+        <!-- 200€ Reihe -->
+        <div id="q-0-1" onclick="reveal('0-1', 'Zufallsexperiment, bei dem alle Ergebnisse gleich wahrscheinlich sind.', 'Laplace-Experiment')" class="perspective cursor-pointer h-full">
+            <div class="flip-card-inner relative">
+                <div class="flip-card-front bg-blue-700 border border-blue-500 shadow-lg hover:bg-blue-600 transition-colors"><span class="text-3xl font-black text-yellow-300">200 €</span></div>
+                <div class="flip-card-back bg-slate-800 border-2 border-yellow-500 p-4 text-center"><span class="text-lg font-bold text-yellow-400 card-text uppercase tracking-tighter"></span></div>
+            </div>
+        </div>
+        <div id="q-1-1" onclick="reveal('1-1', 'Anzahl, wie oft ein bestimmtes Ergebnis tatsächlich vorkommt.', 'absolute Häufigkeit')" class="perspective cursor-pointer h-full">
+            <div class="flip-card-inner relative">
+                <div class="flip-card-front bg-blue-700 border border-blue-500 shadow-lg hover:bg-blue-600 transition-colors"><span class="text-3xl font-black text-yellow-300">200 €</span></div>
+                <div class="flip-card-back bg-slate-800 border-2 border-yellow-500 p-4 text-center"><span class="text-lg font-bold text-yellow-400 card-text uppercase tracking-tighter"></span></div>
+            </div>
+        </div>
+        <div id="q-2-1" onclick="reveal('2-1', 'Anteil, wie oft ein Ergebnis im Verhältnis zur Gesamtzahl der Versuche auftritt. Wird als Bruch oder Prozent angegeben.', 'relative Häufigkeit')" class="perspective cursor-pointer h-full">
+            <div class="flip-card-inner relative">
+                <div class="flip-card-front bg-blue-700 border border-blue-500 shadow-lg hover:bg-blue-600 transition-colors"><span class="text-3xl font-black text-yellow-300">200 €</span></div>
+                <div class="flip-card-back bg-slate-800 border-2 border-yellow-500 p-4 text-center"><span class="text-lg font-bold text-yellow-400 card-text uppercase tracking-tighter"></span></div>
+            </div>
+        </div>
+
+        <!-- 300€ Reihe -->
+        <div id="q-0-2" onclick="reveal('0-2', 'Ereignis, das auf jeden Fall eintritt. Seine Wahrscheinlichkeit beträgt 1.', 'sicheres Ereignis')" class="perspective cursor-pointer h-full">
+            <div class="flip-card-inner relative">
+                <div class="flip-card-front bg-blue-700 border border-blue-500 shadow-lg hover:bg-blue-600 transition-colors"><span class="text-3xl font-black text-yellow-300">300 €</span></div>
+                <div class="flip-card-back bg-slate-800 border-2 border-yellow-500 p-4 text-center"><span class="text-lg font-bold text-yellow-400 card-text uppercase tracking-tighter"></span></div>
+            </div>
+        </div>
+        <div id="q-1-2" onclick="reveal('1-2', 'Ereignis, das niemals eintreten kann. Seine Wahrscheinlichkeit beträgt 0.', 'unmögliches Ereignis')" class="perspective cursor-pointer h-full">
+            <div class="flip-card-inner relative">
+                <div class="flip-card-front bg-blue-700 border border-blue-500 shadow-lg hover:bg-blue-600 transition-colors"><span class="text-3xl font-black text-yellow-300">300 €</span></div>
+                <div class="flip-card-back bg-slate-800 border-2 border-yellow-500 p-4 text-center"><span class="text-lg font-bold text-yellow-400 card-text uppercase tracking-tighter"></span></div>
+            </div>
+        </div>
+        <div id="q-2-2" onclick="reveal('2-2', 'Zusammenfassung von Ergebnissen. Beispiel: E: „gerade Zahl beim Würfeln“', 'Ereignis')" class="perspective cursor-pointer h-full">
+            <div class="flip-card-inner relative">
+                <div class="flip-card-front bg-blue-700 border border-blue-500 shadow-lg hover:bg-blue-600 transition-colors"><span class="text-3xl font-black text-yellow-300">300 €</span></div>
+                <div class="flip-card-back bg-slate-800 border-2 border-yellow-500 p-4 text-center"><span class="text-lg font-bold text-yellow-400 card-text uppercase tracking-tighter"></span></div>
+            </div>
+        </div>
+
+        <!-- 400€ Reihe -->
+        <div id="q-0-3" onclick="reveal('0-3', 'Einzelnes mögliches Resultat eines Zufallsexperiments, beim Münzwurf z.B. Kopf oder Zahl.', 'Ergebnis')" class="perspective cursor-pointer h-full">
+            <div class="flip-card-inner relative">
+                <div class="flip-card-front bg-blue-700 border border-blue-500 shadow-lg hover:bg-blue-600 transition-colors"><span class="text-3xl font-black text-yellow-300">400 €</span></div>
+                <div class="flip-card-back bg-slate-800 border-2 border-yellow-500 p-4 text-center"><span class="text-lg font-bold text-yellow-400 card-text uppercase tracking-tighter"></span></div>
+            </div>
+        </div>
+        <div id="q-1-3" onclick="reveal('1-3', 'Bei einem Baumdiagramm erhält man die Wahrscheinlichkeit eines Ergebnisses, indem man die Wahrscheinlichkeiten entlang des Pfades multipliziert.', 'Erste Pfadregel')" class="perspective cursor-pointer h-full">
+            <div class="flip-card-inner relative">
+                <div class="flip-card-front bg-blue-700 border border-blue-500 shadow-lg hover:bg-blue-600 transition-colors"><span class="text-3xl font-black text-yellow-300">400 €</span></div>
+                <div class="flip-card-back bg-slate-800 border-2 border-yellow-500 p-4 text-center"><span class="text-lg font-bold text-yellow-400 card-text uppercase tracking-tighter"></span></div>
+            </div>
+        </div>
+        <div id="q-2-3" onclick="reveal('2-3', 'Tritt immer genau dann ein, wenn das ursprüngliche Ereignis nicht eintritt. Beispiel: „Kopf“ ist das _________________ von „Zahl“ beim einmaligen Münzwurf.', 'Gegenereignis')" class="perspective cursor-pointer h-full">
+            <div class="flip-card-inner relative">
+                <div class="flip-card-front bg-blue-700 border border-blue-500 shadow-lg hover:bg-blue-600 transition-colors"><span class="text-3xl font-black text-yellow-300">400 €</span></div>
+                <div class="flip-card-back bg-slate-800 border-2 border-yellow-500 p-4 text-center"><span class="text-lg font-bold text-yellow-400 card-text uppercase tracking-tighter"></span></div>
+            </div>
+        </div>
+
+        <!-- 500€ Reihe -->
+        <div id="q-0-4" onclick="reveal('0-4', 'Übersicht darüber, welche Wahrscheinlichkeiten die möglichen Ergebnisse eines Zufallsexperiments haben.', 'Wahrscheinlichkeitsverteilung')" class="perspective cursor-pointer h-full">
+            <div class="flip-card-inner relative">
+                <div class="flip-card-front bg-blue-700 border border-blue-500 shadow-lg hover:bg-blue-600 transition-colors"><span class="text-3xl font-black text-yellow-300">500 €</span></div>
+                <div class="flip-card-back bg-slate-800 border-2 border-yellow-500 p-4 text-center"><span class="text-lg font-bold text-yellow-400 card-text uppercase tracking-tighter"></span></div>
+            </div>
+        </div>
+        <div id="q-1-4" onclick="reveal('1-4', 'Je häufiger ein Zufallsexperiment durchgeführt wird, desto mehr nähert sich die relative Häufigkeit der tatsächlichen Wahrscheinlichkeit an.', 'empirisches Gesetz der großen Zahlen')" class="perspective cursor-pointer h-full">
+            <div class="flip-card-inner relative">
+                <div class="flip-card-front bg-blue-700 border border-blue-500 shadow-lg hover:bg-blue-600 transition-colors"><span class="text-3xl font-black text-yellow-300">500 €</span></div>
+                <div class="flip-card-back bg-slate-800 border-2 border-yellow-500 p-4 text-center"><span class="text-lg font-bold text-yellow-400 card-text uppercase tracking-tighter"></span></div>
+            </div>
+        </div>
+        <div id="q-2-4" onclick="reveal('2-4', 'Berechnet durch: 1 - P(Ereignis).', 'Gegenwahrscheinlichkeit')" class="perspective cursor-pointer h-full">
+            <div class="flip-card-inner relative">
+                <div class="flip-card-front bg-blue-700 border border-blue-500 shadow-lg hover:bg-blue-600 transition-colors"><span class="text-3xl font-black text-yellow-300">500 €</span></div>
+                <div class="flip-card-back bg-slate-800 border-2 border-yellow-500 p-4 text-center"><span class="text-lg font-bold text-yellow-400 card-text uppercase tracking-tighter"></span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fragen Modal -->
+    <div id="modal" class="fixed inset-0 bg-black/95 hidden items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-slate-800 border-4 border-yellow-500 p-8 rounded-2xl max-w-5xl w-full text-center shadow-[0_0_50px_rgba(234,179,8,0.3)]">
+            <h2 id="modal-title" class="text-yellow-400 text-2xl font-black mb-6 italic uppercase tracking-widest border-b-2 border-yellow-500/20 pb-4">Frage</h2>
+            <div id="modal-content" class="text-3xl md:text-5xl font-bold mb-10 text-white leading-snug px-4">Erklärung...</div>
+            
+            <div class="flex flex-col md:flex-row gap-4 justify-center items-stretch w-full px-4">
+                <button onclick="handlePoints('correct')" class="flex-1 bg-green-600 hover:bg-green-700 py-6 rounded-xl font-black text-2xl uppercase shadow-lg transition-transform hover:scale-105 active:scale-95">Richtig (+)</button>
+                <button onclick="handlePoints('bonus')" class="flex-1 bg-yellow-500 hover:bg-yellow-600 text-slate-900 py-6 rounded-xl font-black text-2xl uppercase shadow-lg border-4 border-white transition-transform hover:scale-105 active:scale-95">Bonus (+50€)</button>
+                <button onclick="handlePoints('wrong')" class="flex-1 bg-red-600 hover:bg-red-700 py-6 rounded-xl font-black text-2xl uppercase shadow-lg transition-transform hover:scale-105 active:scale-95">Falsch (-)</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let groups = [];
+        let activeGroupIndex = 0;
+        let currentValue = 0;
+        let activeId = null;
+        let activeSolution = "";
+
+        function initGroups() {
+            const input = document.getElementById('group-count-input');
+            let count = parseInt(input.value);
+            
+            if (isNaN(count) || count < 1) count = 1;
+            if (count > 6) count = 6;
+            
+            groups = Array.from({length: count}, (_, i) => ({ 
+                name: "Gruppe " + (i + 1), 
+                score: 0 
+            }));
+            
+            renderScoreboard();
+            updateTurnDisplay();
+            document.getElementById('setup-overlay').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('setup-overlay').style.display = 'none';
+            }, 300);
+        }
+
+        function renderScoreboard() {
+            const container = document.getElementById('scoreboard');
+            container.innerHTML = '';
+            groups.forEach((group, index) => {
+                const isActive = index === activeGroupIndex;
+                const div = document.createElement('div');
+                div.className = `px-8 py-3 rounded-xl border-2 transition-all duration-300 ${
+                    isActive 
+                    ? 'bg-blue-600 border-yellow-400 scale-110 shadow-[0_0_20px_rgba(234,179,8,0.4)] z-10' 
+                    : 'bg-slate-800 border-slate-700 opacity-60'
+                }`;
+                div.innerHTML = `
+                    <div class="text-xs font-black text-blue-200 uppercase tracking-widest mb-1">${group.name}</div>
+                    <div class="text-3xl font-mono font-black text-white">${group.score} €</div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function updateTurnDisplay() {
+            const display = document.getElementById('turn-display');
+            display.innerText = groups[activeGroupIndex].name + " ist dran";
+            
+            display.classList.remove('scale-100');
+            display.classList.add('scale-110');
+            setTimeout(() => display.classList.remove('scale-110'), 200);
+        }
+
+        function reveal(id, explanation, solution) {
+            const card = document.getElementById('q-' + id);
+            if (card.querySelector('.flip-card-inner').classList.contains('flip-card-flipped')) return;
+
+            const rowIndex = parseInt(id.split('-')[1]);
+            currentValue = (rowIndex + 1) * 100;
+            activeId = id;
+            activeSolution = solution;
+
+            document.getElementById('modal-title').innerText = groups[activeGroupIndex].name + " | " + currentValue + " €";
+            document.getElementById('modal-content').innerText = explanation;
+            
+            const modal = document.getElementById('modal');
+            modal.style.display = 'flex';
+        }
+
+        function handlePoints(type) {
+            if (type === 'correct') {
+                groups[activeGroupIndex].score += currentValue;
+            } else if (type === 'bonus') {
+                groups[activeGroupIndex].score += (currentValue + 50);
+            } else {
+                groups[activeGroupIndex].score -= currentValue;
+            }
+            
+            const card = document.getElementById('q-' + activeId);
+            const solutionSpan = card.querySelector('.flip-card-back span');
+            solutionSpan.innerText = activeSolution;
+            
+            card.querySelector('.flip-card-inner').classList.add('flip-card-flipped');
+            card.style.opacity = '0.3';
+            card.classList.remove('cursor-pointer');
+            card.classList.add('pointer-events-none');
+
+            activeGroupIndex = (activeGroupIndex + 1) % groups.length;
+            
+            renderScoreboard();
+            updateTurnDisplay();
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        window.addEventListener('keydown', (e) => {
+            const modal = document.getElementById('modal');
+            if (modal.style.display === 'flex') {
+                if (e.key === 'Escape') document.getElementById('modal').style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
